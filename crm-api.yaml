@@ -1,0 +1,361 @@
+openapi: 3.0.0
+info:
+  title: CRM API
+  description: |-
+    Updates the customer record with purchase history.
+    May trigger loyalty point updates or marketing communication flows.
+  version: 1.0.0
+  contact: {}
+paths:
+  /customers/{customerId}:
+    delete:
+      description: Deletes a specific customer record, identified by their customer ID.
+      responses:
+        '204':
+          description: Customer successfully deleted
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Customer not found
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Internal Server Error
+      summary: Deletes a customer record
+      tags:
+        - customers
+    get:
+      description: >-
+        Retrieves the details of a specific customer, identified by their
+        customer ID.
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/order'
+          description: Successful operation
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Bad Request
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Customer not found
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Internal Server Error
+      summary: Retrieve Customer Details
+      tags:
+        - customers
+    parameters:
+      - description: The ID of the customer to delete.
+        in: path
+        name: customerId
+        required: true
+        schema:
+          type: string
+    put:
+      description: >-
+        Updates the purchase history of a specific customer, identified by their
+        customer ID. This operation may trigger loyalty point updates or
+        marketing communication flows.
+      operationId: updateCustomerPurchaseHistory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseHistory'
+        description: Purchase history details to update.
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/order'
+          description: Customer purchase history updated successfully.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Bad Request - Invalid input.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Customer not found.
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Internal Server Error.
+      summary: Update Customer Purchase History
+      tags:
+        - customers
+components:
+  schemas:
+    LoyaltyPoints:
+      description: Represents a customer's loyalty points information.
+      properties:
+        customerId:
+          description: The ID of the customer associated with these loyalty points.
+          type: string
+        loyaltyPointsId:
+          description: Unique identifier for loyalty points record.
+          type: string
+        pointsBalance:
+          description: The current balance of loyalty points.
+          format: int32
+          type: integer
+        pointsEarned:
+          description: Total loyalty points earned.
+          format: int32
+          type: integer
+        pointsRedeemed:
+          description: Total loyalty points redeemed.
+          format: int32
+          type: integer
+      required:
+        - customerId
+        - loyaltyPointsId
+        - pointsBalance
+        - pointsEarned
+        - pointsRedeemed
+      type: object
+    MarketingCommunication:
+      description: Represents a marketing communication sent to a customer.
+      properties:
+        communicationContent:
+          description: The content of the marketing communication.
+          type: string
+        communicationDate:
+          description: The date the communication was sent.
+          format: date-time
+          type: string
+        communicationId:
+          description: Unique identifier for the marketing communication.
+          type: string
+        communicationType:
+          description: The type of marketing communication (e.g., email, SMS).
+          type: string
+        customerId:
+          description: The ID of the customer receiving the communication.
+          type: string
+      required:
+        - communicationId
+        - customerId
+        - communicationType
+        - communicationDate
+        - communicationContent
+      type: object
+    PurchaseHistory:
+      description: Represents the purchase history of a customer.
+      properties:
+        customerId:
+          description: The ID of the customer associated with this purchase history.
+          type: string
+        items:
+          description: A list of items purchased.
+          items:
+            description: Details of a single purchased item.
+            properties:
+              itemId:
+                description: Unique identifier for the item.
+                type: string
+              itemName:
+                description: Name of the item.
+                type: string
+              price:
+                description: Price of the item.
+                format: float
+                type: number
+              quantity:
+                description: Quantity of the item purchased.
+                type: integer
+            type: object
+          type: array
+        loyaltyPointsEarned:
+          description: Loyalty points earned from this purchase.
+          type: integer
+        purchaseDate:
+          description: The date of the purchase.
+          format: date-time
+          type: string
+        purchaseHistoryId:
+          description: Unique identifier for the purchase history.
+          type: string
+        totalAmount:
+          description: The total amount of the purchase.
+          format: float
+          type: number
+      required:
+        - customerId
+        - items
+        - purchaseDate
+        - purchaseHistoryId
+        - totalAmount
+      type: object
+    error:
+      description: >-
+        Error object containing details about errors encountered during order
+        processing.
+      properties:
+        code:
+          description: Error code indicating the type of error.
+          type: string
+        field:
+          description: The field that caused the error, if applicable.
+          type: string
+        message:
+          description: Human-readable error message.
+          type: string
+      required:
+        - code
+        - message
+      type: object
+    order:
+      description: Represents a sales order submitted to the OMS/ERP.
+      properties:
+        billingAddress:
+          description: Address to which the order will be billed.
+          properties:
+            city:
+              description: Billing city.
+              type: string
+            country:
+              description: Billing country.
+              type: string
+            state:
+              description: Billing state.
+              type: string
+            street:
+              description: Billing street address.
+              type: string
+            zip:
+              description: Billing zip code.
+              type: string
+          required:
+            - street
+            - city
+            - state
+            - zip
+            - country
+          type: object
+        customerDetails:
+          description: Details of the customer placing the order.
+          properties:
+            customerId:
+              description: Unique identifier for the customer.
+              type: string
+            email:
+              description: Customer's email address.
+              format: email
+              type: string
+            firstName:
+              description: Customer's first name.
+              type: string
+            lastName:
+              description: Customer's last name.
+              type: string
+            phone:
+              description: Customer's phone number.
+              type: string
+          required:
+            - customerId
+            - email
+            - firstName
+            - lastName
+            - phone
+          type: object
+        itemsOrdered:
+          description: List of items included in the order.
+          items:
+            description: An item ordered.
+            properties:
+              itemId:
+                description: Unique identifier for the item.
+                type: string
+              price:
+                description: Price per unit.
+                format: float
+                type: number
+              productName:
+                description: Name of the product ordered.
+                type: string
+              quantity:
+                description: Number of units ordered.
+                format: int32
+                type: integer
+            required:
+              - itemId
+              - productName
+              - quantity
+              - price
+            type: object
+          type: array
+        orderDate:
+          description: Date the order was placed.
+          format: date-time
+          type: string
+        orderId:
+          description: Unique identifier for the order (generated by the system).
+          readOnly: true
+          type: string
+        orderTotal:
+          description: Total amount of the order.
+          format: float
+          type: number
+        shippingAddress:
+          description: Address to which the order will be shipped.
+          properties:
+            city:
+              description: Shipping city.
+              type: string
+            country:
+              description: Shipping country.
+              type: string
+            state:
+              description: Shipping state.
+              type: string
+            street:
+              description: Shipping street address.
+              type: string
+            zip:
+              description: Shipping zip code.
+              type: string
+          required:
+            - street
+            - city
+            - state
+            - zip
+            - country
+          type: object
+      required:
+        - customerDetails
+        - itemsOrdered
+        - shippingAddress
+        - billingAddress
+        - orderTotal
+      type: object

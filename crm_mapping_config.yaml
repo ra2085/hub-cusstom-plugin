@@ -1,0 +1,18 @@
+api:
+  # Using '.' or empty string to indicate the root object is the item
+  root_list: "" 
+  original_id: "static:crm-api"
+  display_name: "info.title"
+  description: "info.description"
+
+version:
+  id: "info.version"
+
+deployment:
+  # No deployments in the spec file
+  root_list: ""
+
+spec:
+  # Define spec details to use the input file content
+  id: "static:crm-api-spec"
+  display_name: "info.title"

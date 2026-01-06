@@ -1,0 +1,15 @@
+node_modules
+config
+.env
+.envrc
+.venv
+build
+to_delete
+*.code-workspace
+dev
+target
+schema
+__pycache__
+.DS_Store
+wmt-service-definition.yaml
+mapping_config.yaml
