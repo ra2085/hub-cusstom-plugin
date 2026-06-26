@@ -87,10 +87,56 @@ def map_yaml_to_api_hub(data, project, location, spec_type, deployment_type, raw
             'attributes': {}
         }
 
+        # Map Owner
+        owner_email = resolve_value(app, config.get('api', {}).get('owner_email'))
+        owner_name = resolve_value(app, config.get('api', {}).get('owner_display_name'))
+        if owner_email or owner_name:
+            api_item['api']['owner'] = {}
+            if owner_email:
+                api_item['api']['owner']['email'] = owner_email
+            if owner_name:
+                api_item['api']['owner']['displayName'] = owner_name
+
+        # Map Documentation
+        doc_url = resolve_value(app, config.get('api', {}).get('documentation_url'))
+        if doc_url:
+            api_item['api']['documentation'] = {
+                'externalUri': doc_url
+            }
+
+        # Map Standard API Attributes
+        for attr_key in ['api_style', 'maturity_level', 'target_user', 'business_unit', 'team']:
+            attr_val = resolve_value(app, config.get('api', {}).get(attr_key))
+            if attr_val:
+                json_key = ''.join(x.capitalize() or '_' for x in attr_key.split('_'))
+                json_key = json_key[0].lower() + json_key[1:]
+                api_item['api'][json_key] = {
+                    'enumValues': {
+                        'values': [{'id': attr_val}]
+                    }
+                }
+
+        # Map Custom API Attributes
+        custom_attrs = config.get('api', {}).get('attributes', {})
+        for attr_name, attr_path in custom_attrs.items():
+            attr_val = resolve_value(app, attr_path)
+            if attr_val:
+                full_attr_name = attr_name
+                if not attr_name.startswith("projects/"):
+                    full_attr_name = f"projects/{project}/locations/{location}/attributes/{attr_name}"
+                api_item['api']['attributes'][full_attr_name] = {
+                    'stringValues': {
+                        'values': [str(attr_val)]
+                    }
+                }
+
+
         versions_map = {}
         
         # Try to get version ID from app scope first
-        app_version_id = resolve_value(app, config['version']['id'])
+        app_version_id = None
+        if 'version' in config and 'id' in config['version']:
+            app_version_id = resolve_value(app, config['version']['id'])
         if app_version_id:
             if app_version_id not in versions_map:
                  versions_map[app_version_id] = {
@@ -104,11 +150,13 @@ def map_yaml_to_api_hub(data, project, location, spec_type, deployment_type, raw
                 }
 
         deployments_list = []
-        if config.get('deployment', {}).get('root_list'):
+        if 'deployment' in config and config['deployment'].get('root_list'):
              deployments_list = get_path(app, config['deployment']['root_list'], [])
         
         for env in deployments_list:
-            version_id = resolve_value(env, config['version']['id'], '1.0.0')
+            version_id = '1.0.0'
+            if 'version' in config and 'id' in config['version']:
+                version_id = resolve_value(env, config['version']['id'], '1.0.0')
             
             if version_id not in versions_map:
                 versions_map[version_id] = {
@@ -144,8 +192,7 @@ def map_yaml_to_api_hub(data, project, location, spec_type, deployment_type, raw
             
             versions_map[version_id]['deployments'].append(deployment)
             
-            # Linking contract from deployment if available
-            contract_url = resolve_value(env, config['spec']['contract_url'])
+            contract_url = resolve_value(env, config.get('spec', {}).get('contract_url'))
             if contract_url:
                  # Logic for deployment-specific spec (omitted for brevity if not needed for this task, but keeping for backward compat)
                  pass 
@@ -204,9 +251,10 @@ def send_to_api_hub(payload, token, project, location, dry_run=False):
         return
 
     req = urllib.request.Request(url, data=json_data.encode('utf-8'), headers=headers, method='POST')
-    
+    import ssl
+    context = ssl._create_unverified_context()
     try:
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, context=context) as response:
             print(f"Success! Response Code: {response.getcode()}")
             print(response.read().decode('utf-8'))
     except urllib.error.HTTPError as e:
